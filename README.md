@@ -1,6 +1,6 @@
 # COVID-19 Reddit Belgium
 
-End-to-end data and analysis pipeline to build a Reddit dataset about COVID-19 measures in Belgium and reproduce the paper's figures/tables. The project:
+End-to-end data and analysis pipeline to build a Reddit dataset about COVID-19 measures in Belgium and reproduce figures tables of [Social Contagion in COVID-19 Discussions Within the Belgian Reddit Community: Statistical and Modeling Study](https://www.jmir.org/2026/1/e87723). The project:
 
 - Ingests Pushshift-style .zst JSON lines for Reddit submissions and comments
 - Builds a series of curated SQLite databases with topic labels and sentiment
