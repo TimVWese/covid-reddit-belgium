@@ -9,14 +9,16 @@ using RollingFunctions
 
 include(joinpath(@__DIR__, "..", "util.jl"))
 
+# Optional first command line argument, e.g. `julia ... 05_SIEBC.jl 10`
+nb_comment_threshold = parse(Int, get(ARGS, 1, "40"))
+
 # Allow to interpret some more dates to improve fitting at boundaries
-MCMC_DIR = joinpath(@__DIR__, "..", "mcmc-chains")
+MCMC_DIR = joinpath(@__DIR__, "..", "mcmc-chains", "$(nb_comment_threshold)")
 SIEBC_DIR = joinpath(RESULT_DIR, "05_siebc")
 broad_date_range=Date(2019,11,1):Date(2022,8,31)
 date_range = Date(2020, 1, 1):Date(2022, 6, 30)
 subreddits = ["belgium"]
 topics = [lockdown, mask, vaccin]
-nb_comment_threshold = 40
 
 comments, submissions = get_comments_and_submissions(; discard=Dict(:author=>[AUTHOR_AUTO, AUTHOR_DELETE]), date_range=broad_date_range)
 
@@ -199,6 +201,8 @@ for subreddit in subreddits
         handle(sub_coms, sub_subs, topic, nb_comment_threshold; model_type=:stateless, type=:logistic, N_samples_per=100, mcmc_dir=output_dir)
     end
 end
+
+exit() # postprocessing stll has to be designed
 
 #################
 # Interpretation
