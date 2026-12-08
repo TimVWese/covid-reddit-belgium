@@ -4,6 +4,7 @@ comments, submissions = get_comments_and_submissions(; discard=Dict(:author=>[AU
 subreddits = ["belgium"]
 topics = [lockdown, mask, vaccin]
 path = joinpath(RESULT_DIR, "03_ecdf")
+
 """
     add_matching_ancestors!(comments::DataFrame, submissions::DataFrame; cols=[:topic,])
 
@@ -35,14 +36,14 @@ function add_matching_ancestors!(comments::DataFrame, submissions::DataFrame; co
                 if haskey(get_parent.submission_id_to_idx, row.submission_id)
                     for col in cols[.!found_cols]
                         value = submissions[get_parent.submission_id_to_idx[row.submission_id], col]
-                        row[col] == value ?  row["nb_same_$(col)_bf"] += 1 : nothing
+                        outer_row[col] == value ?  outer_row["nb_same_$(col)_bf"] += 1 : nothing
                     end
                 end
                 break
             end
             for (i, col) in enumerate(cols)
-                if !found_cols[i] && row[col] == parent[col]
-                    row["nb_same_$(col)_bf"] = is_submission(parent) ? 1 : parent["nb_same_$(col)_bf"] + 1
+                if !found_cols[i] && outer_row[col] == parent[col]
+                    outer_row["nb_same_$(col)_bf"] = is_submission(parent) ? 1 : parent["nb_same_$(col)_bf"] + 1
                     found_cols[i] = true
                 end
             end
@@ -84,14 +85,14 @@ function get_random_adoption_data(root_df)
     max_domain = maximum(length.(random_data))
     random_data = [vcat(r, fill(0.0, max_domain-length(r))) for r in random_data]
     random_data = sum(random_data) ./ nrow(root_df)
-    return 0:max_domain-1, cumsum(random_data)
+    return 1:max_domain, cumsum(random_data)
 end
 
 function get_activity_ecdf(root_df)
     root_pos = root_df.root_position[.!ismissing.(root_df.root_position)]
-    nb_befores = sort(unique(root_pos)) .- 1
-    ecdf = [count(root_pos .<= i+1) for i in nb_befores] ./ nrow(root_df)
-    return nb_befores, ecdf
+    possible_positions = 1:maximum(root_pos)
+    ecdf = [count(root_pos .<= i) for i in possible_positions] ./ nrow(root_df)
+    return possible_positions, ecdf
 end
 
 function roots_per_user(comments, submissions; cols::Dict=Dict([:topic=>vaccin]), discard=[AUTHOR_AUTO, AUTHOR_DELETE])
@@ -117,7 +118,6 @@ for subreddit in subreddits
     for topic in topics
         data = roots_per_user(comments, submissions; cols=Dict([:topic=>topic]), discard=[AUTHOR_DELETE, AUTHOR_AUTO])
         x_ecdf, y_ecdf = get_activity_ecdf(data)
-        x_ecdf .+= 1 # transfrorm from nb_before to position of first
         x_random, y_random = get_random_adoption_data(data)
         ml = min(length(x_ecdf), length(x_random))
         data = DataFrame(
